@@ -1,8 +1,14 @@
 # SSD Object Detection
 
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.8-ee4c2c?logo=pytorch&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.12-5C3EE8?logo=opencv&logoColor=white)
+![CUDA](https://img.shields.io/badge/CUDA-12.8-76B900?logo=nvidia&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
 A PyTorch implementation of Single Shot MultiBox Detector (SSD) for real-time object detection on images with cats, dogs, and people.
 
-<!-- TODO: Add a hero banner image here — a 2x3 grid of detection outputs showing bounding boxes on sample images -->
+![demo](pics/ssd.png)
 
 ## Highlights
 
@@ -44,7 +50,7 @@ Each cell produces 4 default boxes with different sizes and aspect ratios. Every
 
 **Loss:** Cross-entropy for classification + 2× Smooth L1 for localization.
 
-<!-- TODO: Add an architecture diagram showing the flow from input image through backbone, multi-scale feature maps, and prediction heads -->
+![feature maps](pics/ft.png)
 
 ## Key Implementation Details
 
