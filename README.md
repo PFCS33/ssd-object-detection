@@ -4,6 +4,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.8-ee4c2c?logo=pytorch&logoColor=white)
 ![torchvision](https://img.shields.io/badge/torchvision-0.23-ee4c2c?logo=pytorch&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.12-5C3EE8?logo=opencv&logoColor=white)
+![Albumentations](https://img.shields.io/badge/Albumentations-2.0-FCA121?logo=albumentations&logoColor=white)
+![W&B](https://img.shields.io/badge/W%26B-Logging-FFCC33?logo=weightsandbiases&logoColor=black)
 ![SSD](https://img.shields.io/badge/SSD-Single%20Shot%20Detector-blue)
 ![Object Detection](https://img.shields.io/badge/Object%20Detection-CV-orange)
 ![mAP@50](https://img.shields.io/badge/mAP%4050-18.7%25-brightgreen)
