@@ -1,0 +1,36 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Model weights (large binary files)
+*.pt
+*.pth
+
+# Training dataset (download separately)
+data/train/
+
+# Bulk prediction images (keep only selected samples)
+results/*/predict/
+results/*/infer/
+
+# Jupyter
+.ipynb_checkpoints/

@@ -1,0 +1,13 @@
+save at epochs: 89
+loss_train: 0.32597875595092773
+loss_val: 0.8743054270744324
+mAp: 0.3027729594278116
+lr: 0.001
+weight_decay: 0.0005
+epoch_num: 120
+batch_size: 32
+optimizer: SGD
+scheduler: MultiStepLR
+criterion: ce + l1
+threshold: 0.5
+use_Albumentations: False
