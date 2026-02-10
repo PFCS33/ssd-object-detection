@@ -7,6 +7,7 @@
 ![Albumentations](https://img.shields.io/badge/Albumentations-2.0-FCA121?logo=albumentations&logoColor=white)
 ![W&B](https://img.shields.io/badge/W%26B-Logging-FFCC33?logo=weightsandbiases&logoColor=black)
 ![mAP@50](https://img.shields.io/badge/mAP%4050-18.7%25-brightgreen)
+![Bash](https://img.shields.io/badge/Bash-Script-4EAA25?logo=gnubash&logoColor=white)
 
 A PyTorch implementation of Single Shot MultiBox Detector (SSD) for real-time object detection on images with cats, dogs, and people.
 
