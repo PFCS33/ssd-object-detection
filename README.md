@@ -4,11 +4,114 @@ A PyTorch implementation of Single Shot MultiBox Detector (SSD) for real-time ob
 
 <!-- TODO: Add a hero banner image here — a 2x3 grid of detection outputs showing bounding boxes on sample images -->
 
+## Highlights
+
+- **Custom CNN backbone** — 13 Conv-BN-ReLU layers, channel progression: 3 → 64 → 128 → 256 → 512 → 256
+- **Multi-scale detection** — 4 feature map scales (10×10, 5×5, 3×3, 1×1), 540 anchors total
+- **Single-shot pipeline** — no region proposals, direct classification and regression on feature maps
+- **IoU-based anchor matching** — assigns ground truth to default boxes by IoU > 0.5; if no box passes the threshold, falls back to the highest-IoU box so every object gets at least one anchor
+- **Bounding box regression** — log-scale width/height encoding for numerically stable training
+- **Non-Maximum Suppression** — greedy per-class filtering with configurable IoU overlap threshold
+- **mAP@50 evaluation** — full PASCAL VOC 2007 11-point interpolated precision-recall computation
+- **Dual augmentation pipeline** — both a manual implementation (crop, flip, color jitter) and an Albumentations-based pipeline, with ablation study comparing the two
+
+## Tech Stack
+
+| Component | Technology |
+|-----------|-----------|
+| Framework | PyTorch 2.8, torchvision |
+| Augmentation | Albumentations, OpenCV |
+| Metrics | torchmetrics, NumPy |
+| Visualization | Matplotlib, OpenCV |
+| Hardware | CUDA GPU (also supports MPS and CPU) |
+
+## Architecture
+
+**Input:** 320×320 RGB images
+
+**Backbone:** 13 convolutional layers. Each block is Conv2d → BatchNorm → ReLU. Stride-2 convolutions handle downsampling.
+
+**Detection heads** branch off at four scales:
+
+| Scale | Feature Map | Anchors |
+|-------|-------------|---------|
+| Large | 10 × 10 | 400 |
+| Medium | 5 × 5 | 100 |
+| Small | 3 × 3 | 36 |
+| Tiny | 1 × 1 | 4 |
+
+Each cell produces 4 default boxes with different sizes and aspect ratios. Every box predicts 4 class scores (cat, dog, person, background) and 4 bounding box offsets.
+
+**Loss:** Cross-entropy for classification + 2× Smooth L1 for localization.
+
+<!-- TODO: Add an architecture diagram showing the flow from input image through backbone, multi-scale feature maps, and prediction heads -->
+
+## Key Implementation Details
+
+- **Anchor generation:** 4 boxes per cell — sizes `[small, large, large×√2, large/√2]` with matching aspect ratios
+- **GT matching:** each ground truth box is assigned to all default boxes with IoU > 0.5; if none qualifies, the single highest-IoU default box is used as fallback
+- **Box encoding:** offsets are encoded as `tx = (gx - px) / pw`, `ty = (gy - py) / ph`, `tw = log(gw / pw)`, `th = log(gh / ph)`
+- **NMS:** per-class greedy suppression with overlap threshold 0.2 and confidence threshold 0.5
+- **Augmentation ablation:** manual pipeline (random crop + horizontal flip + color jitter) vs. Albumentations (RandomResizedCrop, MotionBlur, GaussianBlur, GaussNoise, ColorJitter). Both produce similar final mAP (~0.17–0.19)
+
+## Quick Start
+
+### Install
+
+```bash
+git clone <repo-url>
+cd ssd-object-detection
+pip install -r requirements.txt
+```
+
+### Run with shell script
+
+```bash
+./run.sh train                                    # Train from scratch
+./run.sh test <model_id>                          # Test with default settings
+./run.sh test <model_id> data/infer/ 0.6          # Custom data path + threshold
+./run.sh eval <model_id>                          # Generate PR curves
+```
+
+### Run with Python directly
+
+```bash
+python main.py train
+python main.py test --id 20251117_020302 --data data/test/images/ --th 0.5
+python main.py eval --id 20251117_020302
+```
+
+## Project Structure
+
+```
+.
+├── main.py                 # Entry point (train / test / eval modes)
+├── model.py                # SSD network + SSD_loss function
+├── dataset.py              # COCO data loader, default box generation, GT matching
+├── train.py                # Training loop, validation, test inference
+├── utils.py                # NMS, mAP, PR curves, visualization, box decoding
+├── run.sh                  # Shell wrapper for all commands
+├── requirements.txt        # Python dependencies
+├── data/
+│   ├── train/              # Training images + annotations (not tracked)
+│   │   ├── images/
+│   │   └── annotations/
+│   └── infer/              # 10 sample images for inference demo
+└── results/                # Timestamped experiment outputs
+    └── YYYYMMDD_HHMMSS/
+        ├── best_model.pt   # Best model weights (git-ignored)
+        ├── best_params.txt # Hyperparameters snapshot
+        ├── loss.png        # Train/val loss curves
+        ├── mAp.png         # mAP over epochs
+        ├── lr.png          # Learning rate schedule
+        └── best-plot-pr.png # Precision-recall curves
+```
+
 ## Results
 
 ### Training Performance
 
-The model was trained for 120 epochs with SGD optimizer (lr=5e-4, momentum=0.9) and MultiStepLR scheduling at epochs 80 and 100.
+Trained for 120 epochs with SGD (lr=5e-4, momentum=0.9) and MultiStepLR scheduling at epochs 80 and 100.
 
 | Metric | Value |
 |--------|-------|
@@ -38,109 +141,6 @@ Person detection achieves the highest AP. The model works well on single-object 
 
 ![PR Curves](results/20251117_102621/best-plot-pr.png)
 *Per-class PR curves evaluated with 11-point interpolation (PASCAL VOC 2007 metric).*
-
-## Highlights
-
-- **Custom CNN backbone** — 13 Conv-BN-ReLU layers, channel progression: 3 → 64 → 128 → 256 → 512 → 256
-- **Multi-scale detection** — 4 feature map scales (10×10, 5×5, 3×3, 1×1), 540 anchors total
-- **Single-shot pipeline** — no region proposals, direct classification and regression on feature maps
-- **IoU-based anchor matching** — assigns ground truth to default boxes by IoU > 0.5; if no box passes the threshold, falls back to the highest-IoU box so every object gets at least one anchor
-- **Bounding box regression** — log-scale width/height encoding for numerically stable training
-- **Non-Maximum Suppression** — greedy per-class filtering with configurable IoU overlap threshold
-- **mAP@50 evaluation** — full PASCAL VOC 2007 11-point interpolated precision-recall computation
-- **Dual augmentation pipeline** — both a manual implementation (crop, flip, color jitter) and an Albumentations-based pipeline, with ablation study comparing the two
-
-## Architecture
-
-**Input:** 320×320 RGB images
-
-**Backbone:** 13 convolutional layers. Each block is Conv2d → BatchNorm → ReLU. Stride-2 convolutions handle downsampling.
-
-**Detection heads** branch off at four scales:
-
-| Scale | Feature Map | Anchors |
-|-------|-------------|---------|
-| Large | 10 × 10 | 400 |
-| Medium | 5 × 5 | 100 |
-| Small | 3 × 3 | 36 |
-| Tiny | 1 × 1 | 4 |
-
-Each cell produces 4 default boxes with different sizes and aspect ratios. Every box predicts 4 class scores (cat, dog, person, background) and 4 bounding box offsets.
-
-**Loss:** Cross-entropy for classification + 2× Smooth L1 for localization.
-
-<!-- TODO: Add an architecture diagram showing the flow from input image through backbone, multi-scale feature maps, and prediction heads -->
-
-## Quick Start
-
-### Install
-
-```bash
-git clone <repo-url>
-cd ssd-object-detection
-pip install -r requirements.txt
-```
-
-### Run with shell script
-
-```bash
-./run.sh train                                    # Train from scratch
-./run.sh test <model_id>                          # Test with default settings
-./run.sh test <model_id> data/infer/ 0.6          # Custom data path + threshold
-./run.sh eval <model_id>                          # Generate PR curves
-```
-
-### Run with Python directly
-
-```bash
-python main.py train
-python main.py test --id 20251117_020302 --data data/test/images/ --th 0.5
-python main.py eval --id 20251117_020302
-```
-
-## Key Implementation Details
-
-- **Anchor generation:** 4 boxes per cell — sizes `[small, large, large×√2, large/√2]` with matching aspect ratios
-- **GT matching:** each ground truth box is assigned to all default boxes with IoU > 0.5; if none qualifies, the single highest-IoU default box is used as fallback
-- **Box encoding:** offsets are encoded as `tx = (gx - px) / pw`, `ty = (gy - py) / ph`, `tw = log(gw / pw)`, `th = log(gh / ph)`
-- **NMS:** per-class greedy suppression with overlap threshold 0.2 and confidence threshold 0.5
-- **Augmentation ablation:** manual pipeline (random crop + horizontal flip + color jitter) vs. Albumentations (RandomResizedCrop, MotionBlur, GaussianBlur, GaussNoise, ColorJitter). Both produce similar final mAP (~0.17–0.19)
-
-## Project Structure
-
-```
-.
-├── main.py                 # Entry point (train / test / eval modes)
-├── model.py                # SSD network + SSD_loss function
-├── dataset.py              # COCO data loader, default box generation, GT matching
-├── train.py                # Training loop, validation, test inference
-├── utils.py                # NMS, mAP, PR curves, visualization, box decoding
-├── run.sh                  # Shell wrapper for all commands
-├── requirements.txt        # Python dependencies
-├── data/
-│   ├── train/              # Training images + annotations (not tracked)
-│   │   ├── images/
-│   │   └── annotations/
-│   └── infer/              # 10 sample images for inference demo
-└── results/                # Timestamped experiment outputs
-    └── YYYYMMDD_HHMMSS/
-        ├── best_model.pt   # Best model weights (git-ignored)
-        ├── best_params.txt # Hyperparameters snapshot
-        ├── loss.png        # Train/val loss curves
-        ├── mAp.png         # mAP over epochs
-        ├── lr.png          # Learning rate schedule
-        └── best-plot-pr.png # Precision-recall curves
-```
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Framework | PyTorch 2.8, torchvision |
-| Augmentation | Albumentations, OpenCV |
-| Metrics | torchmetrics, NumPy |
-| Visualization | Matplotlib, OpenCV |
-| Hardware | CUDA GPU (also supports MPS and CPU) |
 
 ## Acknowledgments
 
